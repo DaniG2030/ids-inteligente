@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+
+  firebird:
+    image: firebirdsql/firebird:5.0.2
+    container_name: firebird
+    environment:
+      - ISC_PASSWORD=masterkey
+    volumes:
+      - firebird_data:/var/lib/firebird/data
+      - ./firebird_conf/firebird.conf:/opt/firebird/firebird.conf   # 🔥 CONFIG PERSISTENTE
+    restart: always
+
+  web:
+    build: ./web
+    container_name: flask_web
+    expose:
+      - "5000"
+    depends_on:
+      - firebird
+    env_file:
+      - .env
+    restart: always
+
+  ids:
+    build: ./ids
+    container_name: ids_system
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    restart: always
+
+  nginx:
+    image: nginx:latest
+    container_name: nginx_proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/certs:/etc/nginx/certs
+    depends_on:
+      - web
+    restart: always
+
+volumes:
+  firebird_data:

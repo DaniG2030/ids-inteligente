@@ -1,0 +1,5 @@
+Flask
+fdb
+bcrypt
+gunicorn
+

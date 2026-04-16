@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>IDS Dashboard</title>
+
+<!-- 🔥 TU CSS ORIGINAL -->
+<link rel="stylesheet" href="/static/style.css">
+
+<!-- LIBRERÍAS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+<header>
+    <h1>🛡 IDS Dashboard</h1>
+    <a href="/logout">Salir</a>
+</header>
+
+<!-- 🗺 MAPA (ID CORRECTO) -->
+<div id="mapa"></div>
+
+<!-- 📊 GRÁFICA -->
+<div style="width:90%; margin:auto;">
+    <canvas id="grafica"></canvas>
+</div>
+
+<!-- 📋 TABLA -->
+<div class="table-container">
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>IP</th>
+            <th>Tipo</th>
+            <th>Descripción</th>
+            <th>Fecha</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for evento in eventos %}
+        <tr>
+            <td>{{ evento[0] }}</td>
+            <td>{{ evento[1] }}</td>
+
+            <td class="
+                {% if evento[2] == 'Ataque' %}alerta
+                {% elif evento[2] == 'Predicción' %}prediccion
+                {% endif %}
+            ">
+                {{ evento[2] }}
+            </td>
+
+            <td>{{ evento[3] }}</td>
+            <td>{{ evento[4] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<script>
+// 🗺 MAPA (ID CORRECTO)
+var map = L.map('mapa').setView([20, 0], 2);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: 'Leaflet'
+}).addTo(map);
+
+// 📍 DATOS
+var eventos = {{ eventos | tojson }};
+
+// MARCADORES
+eventos.forEach(e => {
+    let lat = (Math.random() * 140) - 70;
+    let lon = (Math.random() * 360) - 180;
+
+    let color = "green";
+    if (e[2] === "Ataque") color = "red";
+    if (e[2] === "Predicción") color = "yellow";
+
+    L.circleMarker([lat, lon], { color }).addTo(map);
+});
+
+// 📊 GRÁFICA (CONTROLADA)
+let normales = eventos.filter(e => e[2] === "Normal").length;
+let ataques = eventos.filter(e => e[2] === "Ataque").length;
+let predicciones = eventos.filter(e => e[2] === "Predicción").length;
+
+new Chart(document.getElementById('grafica'), {
+    type: 'bar',
+    data: {
+        labels: ['Normal', 'Ataques', 'Predicción'],
+        datasets: [{
+            label: 'Eventos',
+            data: [normales, ataques, predicciones]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+</script>
+
+</body>
+</html>
